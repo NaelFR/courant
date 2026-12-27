@@ -1,3 +1,4 @@
+import { getGlobalCliClient } from "@sanity/cli-core";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -6,8 +7,7 @@ const branches = {
   production: "main",
 };
 const name = "Courant - Sanity vers Cloudflare";
-const endpoint =
-  "https://aly50hmg.api.sanity.io/v2025-08-04/hooks/projects/aly50hmg";
+const endpoint = "/hooks/projects/aly50hmg";
 const prefix =
   "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
 const rule = {
@@ -17,56 +17,127 @@ const rule = {
   projection: '{"source": "courant"}',
 };
 
-// Keep the deploy hook URL out of command arguments, error output and files.
-function cli(program, args, input) {
-  const result = spawnSync(program, args, { input, encoding: "utf8" });
-  if (result.status !== 0) return null;
+// Use the same authenticated client and endpoint as Sanity's "hooks list".
+// Never print raw API errors: they can include the private Deploy Hook URL.
+async function openSanity() {
+  const options = { apiVersion: "v2025-08-04", requireUser: true };
   try {
-    return JSON.parse(result.stdout);
-  } catch {
-    return null;
+    return await getGlobalCliClient(options);
+  } catch (error) {
+    if (!/must login first/i.test(error.message) || !process.stdin.isTTY)
+      throw new Error(
+        "Session Sanity indisponible. Exécutez npx sanity login.",
+      );
+    console.log("Connexion à Sanity…");
+    if (spawnSync("sanity", ["login"], { stdio: "inherit" }).status !== 0)
+      throw new Error("Connexion à Sanity interrompue.");
+    return getGlobalCliClient(options).catch(() => {
+      throw new Error(
+        "Session Sanity introuvable après connexion. Vérifiez la configuration locale.",
+      );
+    });
   }
 }
 
-function authenticatedRead(command, args, login, label) {
-  let data = cli(command, args);
-  if (!data && process.stdin.isTTY) {
-    console.log(`Connexion à ${label}…`);
-    if (spawnSync(command, login, { stdio: "inherit" }).status === 0)
-      data = cli(command, args);
+export function sanityHooks(open = openSanity) {
+  let session;
+  async function request(method, body, id) {
+    session ??= await open();
+    const url = id ? endpoint + "/" + encodeURIComponent(id) : endpoint;
+    try {
+      return await session.request({ method, url, body });
+    } catch (error) {
+      const status = error.statusCode ?? error.response?.statusCode;
+      const operation = {
+        GET: "lecture",
+        POST: "création",
+        PATCH: "mise à jour",
+      }[method];
+      const step = "Sanity aly50hmg — " + operation + " des webhooks";
+      if (
+        status === 401 ||
+        (status === 400 && /valid session/i.test(error.message))
+      ) {
+        const advice = process.env.SANITY_AUTH_TOKEN
+          ? "La variable SANITY_AUTH_TOKEN est prioritaire sur la connexion locale. Vérifiez sa configuration."
+          : "Session refusée. Exécutez npx sanity login.";
+        throw new Error(step + " (HTTP " + status + "). " + advice);
+      }
+      if (status === 403)
+        throw new Error(
+          step +
+            " (HTTP 403). Vérifiez les droits de gestion des webhooks du compte sur ce projet.",
+        );
+      if (status === 404)
+        throw new Error(
+          step + " (HTTP 404). Projet ou webhook introuvable pour ce compte.",
+        );
+      if (Number.isInteger(status))
+        throw new Error(
+          step +
+            " (HTTP " +
+            status +
+            "). Vérifiez le projet dans Sanity Manage → API → Webhooks.",
+        );
+      throw new Error(
+        step + ". Requête sans réponse HTTP. Vérifiez la connexion réseau.",
+      );
+    }
   }
-  if (!data)
-    throw new Error(
-      `Accès à ${label} impossible. Vérifiez le compte et ses droits.`,
-    );
-  return data;
+  return {
+    readSanity: () => request("GET"),
+    save: (body, id) => request(id ? "PATCH" : "POST", body, id),
+  };
 }
 
 const cf = ["--yes", "cf@1.4.0"];
+function cloudflare(args, allowLogin = false) {
+  const result = spawnSync("npx", [...cf, "builds", "deploy-hooks", ...args], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    if (
+      allowLogin &&
+      process.stdin.isTTY &&
+      /No authentication token|cf auth login/i.test(result.stderr)
+    ) {
+      console.log("Connexion à Cloudflare…");
+      const login = spawnSync(
+        "npx",
+        [
+          ...cf,
+          "auth",
+          "login",
+          "--scopes",
+          "account:read",
+          "user:read",
+          "workers_builds:read",
+          "workers_builds:write",
+        ],
+        { stdio: "inherit" },
+      );
+      if (login.status === 0) return cloudflare(args);
+    }
+    throw new Error(
+      "Cloudflare — deploy-hooks " +
+        args[0] +
+        " en échec. Vérifiez le compte du Worker courant et la permission Workers CI Write.",
+    );
+  }
+  try {
+    return JSON.parse(result.stdout);
+  } catch {
+    throw new Error(
+      "Cloudflare — réponse JSON illisible pour deploy-hooks " + args[0] + ".",
+    );
+  }
+}
+
 const api = {
-  readSanity: () =>
-    authenticatedRead("sanity", ["api", endpoint], ["login"], "Sanity"),
-  readCloudflare: () =>
-    authenticatedRead(
-      "npx",
-      [...cf, "builds", "deploy-hooks", "list", "--worker", "courant"],
-      [
-        ...cf,
-        "auth",
-        "login",
-        "--scopes",
-        "account:read",
-        "user:read",
-        "workers_builds:read",
-        "workers_builds:write",
-      ],
-      "Cloudflare",
-    ),
+  ...sanityHooks(),
+  readCloudflare: () => cloudflare(["list", "--worker", "courant"], true),
   createHook: (branch, label) =>
-    cli("npx", [
-      ...cf,
-      "builds",
-      "deploy-hooks",
+    cloudflare([
       "create",
       "courant",
       "--branch",
@@ -74,21 +145,6 @@ const api = {
       "--deploy-hook-name",
       label,
     ]),
-  save: (body, id) =>
-    cli(
-      "sanity",
-      [
-        "api",
-        id ? endpoint + "/" + encodeURIComponent(id) : endpoint,
-        "-X",
-        id ? "PATCH" : "POST",
-        "-H",
-        "Content-Type:application/json",
-        "--input",
-        "-",
-      ],
-      JSON.stringify(body),
-    ),
 };
 
 function hookUrl(hook, branch) {
@@ -117,14 +173,18 @@ function matches(hook, url) {
   );
 }
 
-export function connect(target, client = api) {
+export async function connect(target, client = api) {
   if (!Object.hasOwn(branches, target))
     throw new Error("Indiquez preview ou production.");
   const branch = branches[target];
-  const hooks = client.readSanity();
+  const hooks = await client.readSanity();
+  if (!Array.isArray(hooks))
+    throw new Error(
+      "Sanity — réponse inattendue pendant la lecture des webhooks.",
+    );
   const response = client.readCloudflare();
   const deploys = response?.result ?? response;
-  if (!Array.isArray(hooks) || !Array.isArray(deploys))
+  if (!Array.isArray(deploys))
     throw new Error("Liste des webhooks indisponible.");
 
   const label = "courant-sanity-" + target;
@@ -165,7 +225,7 @@ export function connect(target, client = api) {
   }
   const created = candidates[0] ?? client.createHook(branch, label);
   const url = hookUrl(created?.result ?? created, branch);
-  client.save(
+  await client.save(
     existing
       ? { url }
       : {
@@ -181,7 +241,9 @@ export function connect(target, client = api) {
         },
     existing?.id,
   );
-  if (!client.readSanity().some((h) => h.name === name && matches(h, url)))
+  if (
+    !(await client.readSanity()).some((h) => h.name === name && matches(h, url))
+  )
     throw new Error(
       "Webhook Sanity non confirmé. Vérifiez les droits du projet et relancez la commande.",
     );
@@ -195,7 +257,7 @@ if (
   const target = process.argv[2];
   try {
     console.log(
-      `${connect(target)} pour courant sur ${branches[target]}. Vérifiez la prochaine publication dans Cloudflare.`,
+      `${await connect(target)} pour courant sur ${branches[target]}. Vérifiez la prochaine publication dans Cloudflare.`,
     );
   } catch (error) {
     console.error(error.message);
