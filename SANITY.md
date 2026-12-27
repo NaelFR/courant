@@ -6,7 +6,7 @@ Ouvrir `/admin` et se connecter au projet Sanity.
   l’adresse, les spécialités, le SIRET et l’année du pied de page. Les coordonnées
   actuelles sont préremplies à la première ouverture. Cliquer sur **Publish** pour
   les utiliser sur le site.
-- **Service** : nom, description, icône parmi les six icônes du site, liste
+- **Service** : nom, description, icône, liste
   d’exemples et ordre d’affichage (le plus petit nombre en premier).
 - **Avis client** : note entière de 1 à 5, texte, auteur, ville, type de prestation
   et ordre d’affichage. Seuls les avis publiés sont affichés. La section reste
@@ -21,6 +21,31 @@ Ouvrir `/admin` et se connecter au projet Sanity.
 Les services et les coordonnées actuels servent de valeurs de départ tant
 qu’aucun service ou paramètre n’est publié. Dès qu’un premier service est publié,
 seuls les services Sanity sont affichés.
+
+## Mes services
+
+Les six premières fiches publiées dans l’ordre d’affichage apparaissent
+en cartes. Les suivantes sont des lignes dépliables sous **Mes autres
+services**. Pour déplacer une fiche, changer son ordre, puis publier.
+Les valeurs initiales vont de 10 à 130 par pas de 10.
+
+### Import unique des 13 services de Cédric
+
+Après le déploiement du Studio mis à jour, ouvrir **Service → Installation
+électrique** et le menu **⋯** en haut de la fiche. Choisir **Importer les
+13 services**, puis **Publier les 13 services**. Le compte connecté doit
+pouvoir publier dans le dataset de production. Une prévisualisation du
+Studio utilise également ce dataset.
+
+Les six fiches sont mises à jour en conservant leurs identifiants. Les fiches
+« Aménagement d'intérieur » et « Diagnostic & sécurité » sont réutilisées
+pour l’éclairage et l’électricité professionnelle. Sept fiches sont créées.
+L’import utilise une seule transaction. Il s’arrête si les révisions d’origine
+ont changé, si le nombre de fiches a changé ou si un brouillon ou une version
+en attente est détecté. L’action disparaît après l’import.
+
+Vérifier les 13 fiches dans le Studio, puis relancer le déploiement Cloudflare
+pour afficher le nouveau catalogue et actualiser les données structurées.
 
 ## Photo du Hero
 

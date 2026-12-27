@@ -7,6 +7,7 @@ export const serviceIcons = [
   { title: "Tableau électrique", value: "electric-panel" },
   { title: "Bouclier", value: "shield" },
   { title: "Éclairage", value: "light" },
+  { title: "Locaux professionnels", value: "business" },
 ] as const;
 
 export interface Service {

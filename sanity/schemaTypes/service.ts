@@ -50,7 +50,7 @@ export const service = defineType({
     defineField({
       name: "order",
       title: "Ordre d’affichage",
-      description: "Les plus petits nombres apparaissent en premier.",
+      description: "Les six premiers services sont des cartes, les suivants des lignes dépliables. Les plus petits nombres apparaissent en premier.",
       type: "number",
       validation: (rule) => rule.required().integer().min(0),
     }),
