@@ -1,6 +1,7 @@
 import type { Service, SiteSettings } from "./site-types";
 
 export const defaultSettings: SiteSettings = {
+  heroPhoto: null,
   phone: "06 14 81 27 13",
   email: "courant.btp@gmail.com",
   street: "24 rue du Chevalier de la Barre",

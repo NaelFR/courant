@@ -22,6 +22,18 @@ Les services et les coordonnées actuels servent de valeurs de départ tant
 qu’aucun service ou paramètre n’est publié. Dès qu’un premier service est publié,
 seuls les services Sanity sont affichés.
 
+## Photo du Hero
+
+Dans **Informations de l’entreprise → Entreprise → Photo du Hero**, importer
+une photo et saisir son texte alternatif. Placer le point focal sur le visage
+et ajuster le recadrage en tenant compte du badge en bas à gauche. Le site
+affiche un cadre de 14:13 (idéalement 1 400 × 1 300 px ou plus).
+Le fond Sable fait partie du portrait par défaut. Les photos importées
+conservent leur propre fond.
+
+Pour retrouver le portrait Sable de Cédric, retirer la photo du champ.
+Dans les deux cas, publier la fiche et reconstruire le site.
+
 ## Publication
 
 Le site Astro est statique : les données publiées sont lues à la compilation

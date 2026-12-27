@@ -1,4 +1,4 @@
-import type { SanityImageSource } from "@sanity/image-url";
+import type { SanityImageObject, SanityImageSource } from "@sanity/image-url";
 
 export const serviceIcons = [
   { title: "Prise", value: "plug" },
@@ -38,7 +38,13 @@ export interface LegalPage {
   content: string;
 }
 
+export interface HeroPhoto extends SanityImageObject {
+  src: string | null;
+  alt?: string | null;
+}
+
 export interface SiteSettings {
+  heroPhoto: HeroPhoto | null;
   phone: string;
   email: string;
   street: string;

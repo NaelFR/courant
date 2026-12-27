@@ -10,7 +10,8 @@ import type {
 
 export const siteContentQuery = `{
   "settings": *[_type == "siteSettings" && _id == "siteSettings"][0]{
-    phone, email, street, postalCode, city, specialties, siret, siteYear
+    phone, email, street, postalCode, city, specialties, siret, siteYear,
+    heroPhoto{asset, crop, hotspot, alt, "src": asset->url}
   },
   "services": *[_type == "service"] | order(coalesce(order, 0) asc, _createdAt asc, _id asc){
     icon, name, description, "exemples": coalesce(exemples, [])
