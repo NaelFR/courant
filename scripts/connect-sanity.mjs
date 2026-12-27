@@ -1,5 +1,7 @@
 import { getGlobalCliClient } from "@sanity/cli-core";
 import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const branches = {
@@ -124,19 +126,67 @@ export function sanityHooks(open = openSanity) {
   };
 }
 
-const cf = ["--yes", "cf@1.4.0"];
-function cloudflare(args, allowLogin = false) {
-  const result = spawnSync("npx", [...cf, "builds", "deploy-hooks", ...args], {
-    encoding: "utf8",
-  });
-  if (result.status !== 0) {
+// Keep npx errors separate from Cloudflare API errors. Never print raw CLI
+// output: even an error can contain account details or a deploy hook URL.
+export function cloudflareHooks(
+  run = spawnSync,
+  interactive = process.stdin.isTTY,
+) {
+  const cf = ["--yes", "cf@1.4.0"];
+  let env = process.env;
+  const cache = join(
+    homedir(),
+    process.platform === "darwin" ? "Library/Caches" : ".cache",
+    "courant-npm",
+  );
+
+  function execute(args, loginAllowed = false) {
+    const result = run("npx", [...cf, "builds", "deploy-hooks", ...args], {
+      encoding: "utf8",
+      env,
+    });
+    if (result.status === 0) {
+      try {
+        return JSON.parse(result.stdout);
+      } catch {
+        throw new Error(
+          "Cloudflare — réponse JSON illisible pour deploy-hooks " +
+            args[0] +
+            ".",
+        );
+      }
+    }
+
+    const output = [result.stderr, result.stdout].join("\n");
+    if (result.error?.code === "ENOENT")
+      throw new Error("npx introuvable. Vérifiez l’installation de npm.");
     if (
-      allowLogin &&
-      process.stdin.isTTY &&
-      /No authentication token|cf auth login/i.test(result.stderr)
+      /npm (?:error|ERR!)/i.test(output) &&
+      /EACCES|EEXIST|EPERM/.test(output) &&
+      /_cacache|_npx/.test(output)
     ) {
+      // Retry only the initial read. Reuse this cache for login and creation.
+      if (args[0] === "list" && env.npm_config_cache !== cache) {
+        console.log(
+          "Cache npm inaccessible. Nouvelle tentative avec un cache séparé pour Courant…",
+        );
+        env = { ...process.env, npm_config_cache: cache };
+        return execute(args, loginAllowed);
+      }
+      throw new Error(
+        "npm ne peut pas écrire dans son cache. Vérifiez les permissions du cache utilisateur.",
+      );
+    }
+    const npmCode = output.match(/npm (?:error|ERR!) code ([A-Z0-9_]+)/i)?.[1];
+    if (npmCode)
+      throw new Error("Échec du lancement de cf par npm (" + npmCode + ").");
+    if (/No authentication token|cf auth login/i.test(output)) {
+      if (!loginAllowed || !interactive)
+        throw new Error(
+          "Connexion Cloudflare requise. Exécutez npx --yes cf@1.4.0 auth login.",
+        );
       console.log("Connexion à Cloudflare…");
-      const login = spawnSync(
+      const login = run(
         "npx",
         [
           ...cf,
@@ -148,38 +198,46 @@ function cloudflare(args, allowLogin = false) {
           "workers_builds:read",
           "workers_builds:write",
         ],
-        { stdio: "inherit" },
+        { stdio: "inherit", env },
       );
-      if (login.status === 0) return cloudflare(args);
+      if (login.status !== 0)
+        throw new Error("Connexion à Cloudflare interrompue.");
+      return execute(args);
     }
+    if (/CLOUDFLARE_ACCOUNT_ID|More than one account/i.test(output))
+      throw new Error(
+        "Sélectionnez le compte Cloudflare du Worker courant avec CLOUDFLARE_ACCOUNT_ID.",
+      );
+    const status = output.match(/"status"\s*:\s*([45]\d\d)\b/)?.[1];
+    const hint =
+      status === "403"
+        ? " Vérifiez le compte et la permission Workers CI Write."
+        : "";
     throw new Error(
       "Cloudflare — deploy-hooks " +
         args[0] +
-        " en échec. Vérifiez le compte du Worker courant et la permission Workers CI Write.",
+        " en échec" +
+        (status ? " (HTTP " + status + ")" : "") +
+        "." +
+        hint,
     );
   }
-  try {
-    return JSON.parse(result.stdout);
-  } catch {
-    throw new Error(
-      "Cloudflare — réponse JSON illisible pour deploy-hooks " + args[0] + ".",
-    );
-  }
+
+  return {
+    readCloudflare: () => execute(["list", "--worker", "courant"], true),
+    createHook: (branch, label) =>
+      execute([
+        "create",
+        "courant",
+        "--branch",
+        branch,
+        "--deploy-hook-name",
+        label,
+      ]),
+  };
 }
 
-const api = {
-  ...sanityHooks(),
-  readCloudflare: () => cloudflare(["list", "--worker", "courant"], true),
-  createHook: (branch, label) =>
-    cloudflare([
-      "create",
-      "courant",
-      "--branch",
-      branch,
-      "--deploy-hook-name",
-      label,
-    ]),
-};
+const api = { ...sanityHooks(), ...cloudflareHooks() };
 
 function hookUrl(hook, branch) {
   if (

@@ -2,7 +2,11 @@ import { getGlobalCliClient } from "@sanity/cli-core";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { connect, sanityHooks } from "../scripts/connect-sanity.mjs";
+import {
+  connect,
+  sanityHooks,
+  cloudflareHooks,
+} from "../scripts/connect-sanity.mjs";
 
 function fixture() {
   const hooks = [];
@@ -188,5 +192,63 @@ test("an authenticated account can get a 401 for a missing project or grant", as
           ),
     );
     await assert.rejects(() => client.readSanity(), message);
+  }
+});
+
+test("npm cache rename failure retries the read with an isolated cache for the entire setup", () => {
+  const calls = [];
+  const original = process.env.npm_config_cache;
+  const cf = cloudflareHooks((bin, args, options) => {
+    calls.push({ args, cache: options.env.npm_config_cache });
+    if (calls.length === 1)
+      return {
+        status: 1,
+        stderr:
+          "npm error code EEXIST\nnpm error EACCES: rename /user/.npm/_cacache/tmp/file",
+      };
+    if (calls.length === 2)
+      return {
+        status: 1,
+        stderr: '{"error":{"message":"No authentication token found"}}',
+      };
+    if (args.includes("login")) return { status: 0 };
+    return { status: 0, stdout: args.includes("list") ? "[]" : "{}" };
+  }, true);
+  assert.deepEqual(cf.readCloudflare(), []);
+  cf.createHook("preview", "test");
+  assert.equal(calls.length, 5);
+  assert.ok(calls[2].args.includes("login"));
+  assert.match(calls[1].cache, /courant-npm$/);
+  for (const call of calls.slice(1)) assert.equal(call.cache, calls[1].cache);
+  assert.equal(process.env.npm_config_cache, original);
+});
+
+test("permissions, account selection and npm errors have distinct safe diagnostics", () => {
+  for (const [stderr, expected] of [
+    [
+      '{"error":{"status":403,"message":"private-url"}}',
+      /HTTP 403.*Workers CI Write/,
+    ],
+    ["More than one account available: private-url", /CLOUDFLARE_ACCOUNT_ID/],
+    ["npm error code ENETUNREACH private-url", /npm .*ENETUNREACH/],
+    [
+      "npm error code EACCES /user/.npm/_cacache/private-url",
+      /cache utilisateur/,
+    ],
+  ]) {
+    let calls = 0;
+    const cf = cloudflareHooks(() => {
+      calls++;
+      return { status: 1, stderr };
+    }, false);
+    assert.throws(
+      () => cf.createHook("preview", "test"),
+      (error) => {
+        assert.match(error.message, expected);
+        assert.doesNotMatch(error.message, /private-url/);
+        return true;
+      },
+    );
+    assert.equal(calls, 1);
   }
 });
