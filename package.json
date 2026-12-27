@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "connect:sanity": "node scripts/connect-sanity.mjs",
     "astro": "astro"
   },
   "dependencies": {
@@ -26,5 +27,8 @@
     "sanity": "^6.19.0",
     "styled-components": "^6.6.0",
     "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@sanity/cli-core": "3.9.0"
   }
 }

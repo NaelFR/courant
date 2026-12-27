@@ -6,7 +6,7 @@ Ouvrir `/admin` et se connecter au projet Sanity.
   l’adresse, les spécialités, le SIRET et l’année du pied de page. Les coordonnées
   actuelles sont préremplies à la première ouverture. Cliquer sur **Publish** pour
   les utiliser sur le site.
-- **Service** : nom, description, icône parmi les six icônes du site, liste
+- **Service** : nom, description, icône, liste
   d’exemples et ordre d’affichage (le plus petit nombre en premier).
 - **Avis client** : note entière de 1 à 5, texte, auteur, ville, type de prestation
   et ordre d’affichage. Seuls les avis publiés sont affichés. La section reste
@@ -22,6 +22,43 @@ Les services et les coordonnées actuels servent de valeurs de départ tant
 qu’aucun service ou paramètre n’est publié. Dès qu’un premier service est publié,
 seuls les services Sanity sont affichés.
 
+## Mes services
+
+Les six premières fiches publiées dans l’ordre d’affichage apparaissent
+en cartes. Les suivantes sont des lignes dépliables sous **Mes autres
+services**. Pour déplacer une fiche, changer son ordre, puis publier.
+Les valeurs initiales vont de 10 à 130 par pas de 10.
+
+### Import unique des 13 services de Cédric
+
+Après le déploiement du Studio mis à jour, ouvrir **Service → Installation
+électrique** et le menu **⋯** en haut de la fiche. Choisir **Importer les
+13 services**, puis **Publier les 13 services**. Le compte connecté doit
+pouvoir publier dans le dataset de production. Une prévisualisation du
+Studio utilise également ce dataset.
+
+Les six fiches sont mises à jour en conservant leurs identifiants. Les fiches
+« Aménagement d'intérieur » et « Diagnostic & sécurité » sont réutilisées
+pour l’éclairage et l’électricité professionnelle. Sept fiches sont créées.
+L’import utilise une seule transaction. Il s’arrête si les révisions d’origine
+ont changé, si le nombre de fiches a changé ou si un brouillon ou une version
+en attente est détecté. L’action disparaît après l’import.
+
+Vérifier les 13 fiches dans le Studio, puis relancer le déploiement Cloudflare
+pour afficher le nouveau catalogue et actualiser les données structurées.
+
+## Photo du Hero
+
+Dans **Informations de l’entreprise → Entreprise → Photo du Hero**, importer
+une photo et saisir son texte alternatif. Placer le point focal sur le visage
+et ajuster le recadrage en tenant compte du badge en bas à gauche. Le site
+affiche un cadre de 14:13 (idéalement 1 400 × 1 300 px ou plus).
+Le fond Sable fait partie du portrait par défaut. Les photos importées
+conservent leur propre fond.
+
+Pour retrouver le portrait Sable de Cédric, retirer la photo du champ.
+Dans les deux cas, publier la fiche et reconstruire le site.
+
 ## Publication
 
 Le site Astro est statique : les données publiées sont lues à la compilation
@@ -29,9 +66,11 @@ Le site Astro est statique : les données publiées sont lues à la compilation
 redéployer le site pour actualiser la version publique. En développement,
 recharger la page suffit. Les brouillons ne sont jamais affichés.
 
-Pour automatiser les mises à jour en production, connecter un webhook Sanity au
-build hook de l’hébergeur. Cela dépend de l’hébergeur choisi et n’est pas encore
-configuré dans ce dépôt.
+La [commande de connexion à Cloudflare](CLOUDFLARE.md#publications-sanity)
+configure une seule fois les déploiements à chaque publication. Avant la
+fusion de la PR, utiliser la cible `preview`. La fusion ne change pas la
+branche du webhook. Une fois la cible `production` configurée, publier dans
+le Studio suffit pour déclencher la reconstruction du site public.
 
 ## Année automatique
 

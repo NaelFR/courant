@@ -1,3 +1,4 @@
+import { ImportServicesAction } from "./sanity/ImportServicesAction";
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { service } from "./sanity/schemaTypes/service";
@@ -36,7 +37,9 @@ export default defineConfig({
         ? actions.filter(
             ({ action }) => action !== "duplicate" && action !== "delete",
           )
-        : actions,
+        : context.schemaType === "service"
+          ? [...actions, ImportServicesAction]
+          : actions,
     newDocumentOptions: (options) =>
       options.filter(({ templateId }) => templateId !== "siteSettings"),
   },

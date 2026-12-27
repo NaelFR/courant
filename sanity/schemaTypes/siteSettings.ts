@@ -51,6 +51,24 @@ export const siteSettings = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: "heroPhoto",
+      title: "Photo du Hero",
+      type: "image",
+      group: "company",
+      options: { hotspot: true },
+      description:
+        "Photo d’accueil au format 14:13. Placez le point focal sur le visage. Retirez la photo pour revenir au portrait Sable de Cédric.",
+      fields: [
+        defineField({
+          name: "alt",
+          title: "Texte alternatif",
+          type: "string",
+          description: "Décrivez brièvement la photo pour les lecteurs d’écran.",
+          validation: (rule) => rule.required().min(1).regex(/\S/, { name: "texte non vide" }),
+        }),
+      ],
+    }),
+    defineField({
       name: "specialties",
       title: "Spécialités",
       type: "array",

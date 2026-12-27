@@ -18,7 +18,6 @@ Dans la section **Variables and secrets du build**, ajouter les variables texte 
 
 | Variable | Valeur |
 | --- | --- |
-| `PUBLIC_SITE_URL` | `https://courant.abou-chahine-nael.workers.dev` |
 | `PUBLIC_QUOTE_FORM_URL` | URL `/exec` du déploiement Apps Script, déjà utilisée dans `.env` |
 | `PUBLIC_NOINDEX` | `true` si le site est en préproduction ; `false` pour autoriser l’indexation |
 | `NODE_VERSION` | `24` |
@@ -47,29 +46,81 @@ du CI, avec les permissions minimales nécessaires au déploiement.
 ## Autoriser les services externes
 
 1. **Sanity → Manage → API → CORS origins** : ajouter
-   `https://courant.abou-chahine-nael.workers.dev` avec **Allow credentials**
+   `https://courant-elec.fr` avec **Allow credentials**
    pour permettre la connexion au Studio `/admin/`.
 2. **Apps Script → Paramètres du projet → Propriétés du script** : ajouter
-   `https://courant.abou-chahine-nael.workers.dev` à `ALLOWED_ORIGINS`, en
+   `https://courant-elec.fr` à `ALLOWED_ORIGINS`, en
    conservant les autres origines nécessaires et en les séparant par des virgules.
 3. Tester une demande de devis depuis l’adresse publique, idéalement en navigation privée.
 
-## Domaine définitif
+## Domaine canonique et indexation
 
-1. Ajouter le domaine dans **Settings → Domains & Routes → Custom Domain**
-   et suivre les instructions DNS de Cloudflare. Préserver les réglages email.
-2. Changer `PUBLIC_SITE_URL` dans les variables de build et dans `.env` local.
-   Le site exige cette variable : aucun ancien domaine n’est utilisé en repli.
-3. Ajouter le domaine dans les origines Sanity et Apps Script.
-4. Ajuster les éventuelles URL écrites dans les textes légaux Sanity.
-5. Passer `PUBLIC_NOINDEX=false` quand le site est prêt, reconstruire et redéployer.
-6. Vérifier canonical, aperçu social, `robots.txt`, `sitemap.xml` et le formulaire.
-7. Gérer l’ancienne adresse Workers et les variantes du domaine pour éviter
-   plusieurs versions publiques concurrentes ; prévoir les redirections lorsque
-   possible et déclarer le domaine définitif dans Search Console.
+Toutes les versions utilisent `https://courant-elec.fr` comme origine canonique
+dans `config/seo.mjs`. Astro utilise cette valeur pour les URL canoniques, les
+aperçus de partage, le JSON-LD et le sitemap. L’ancienne variable de build
+`PUBLIC_SITE_URL` est ignorée et peut être supprimée.
 
-La variable met à jour les URL canoniques, les métadonnées Open Graph, le JSON-LD
-et le sitemap. Elle ne modifie ni les DNS ni les textes saisis dans Sanity.
+Pendant la préparation, garder `PUBLIC_NOINDEX=true`. Le sitemap vide et la
+balise `noindex` sur les pages publiques sont alors attendus. Une variable absente
+ou mal orthographiée maintient aussi le site hors index.
+
+Au lancement, définir explicitement `PUBLIC_NOINDEX=false` sur la production
+uniquement, reconstruire et redéployer. Vérifier les balises canoniques,
+`robots.txt` et `sitemap.xml`. Le Studio reste en `noindex`.
+
+Le domaine canonique ne configure ni le DNS, ni les redirections, ni les textes
+libres des pages légales dans Sanity.
 
 Documentation : [Astro statique sur Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/),
 [configuration Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
+## Publications Sanity
+
+Depuis le dépôt à jour, avec Node 24 et les dépendances installées
+(`npm ci`), utiliser un terminal interactif sur macOS ou Linux.
+La commande utilise le client Sanity du projet et télécharge la CLI
+Cloudflare `cf@1.4.0` avec `npx`. Se connecter aux comptes qui gèrent
+les webhooks du projet Sanity `aly50hmg` et les builds du Worker `courant`
+(permission Workers CI Write). Avec plusieurs comptes Cloudflare, sélectionner
+celui de Courant avec `CLOUDFLARE_ACCOUNT_ID`.
+
+Avant fusion, sur la branche `seo/domaine-canonique-et-services` :
+
+```sh
+npm run connect:sanity -- preview
+```
+
+La commande vérifie ou crée un Deploy Hook sur cette branche et un webhook
+Sanity pour le dataset `production`. Elle relit la configuration pour vérifier
+son enregistrement. Elle ne modifie aucun document et ne déclenche pas de build
+de test. Elle peut être relancée après une interruption. Une configuration
+incompatible est laissée intacte.
+
+Après fusion, pour activer les mises à jour du site public depuis `main` :
+
+```sh
+npm run connect:sanity -- production
+```
+
+Cette commande crée ou réutilise le Deploy Hook de `main` et redirige le
+webhook Sanity existant. Ne pas supprimer le hook de prévisualisation avant
+cette bascule. Après vérification, il peut être retiré dans Cloudflare.
+
+Sanity envoie un POST à la création, mise à jour ou suppression d’une fiche
+publiée (entreprise, service, avis, réalisation ou page légale). La projection
+envoie un marqueur fixe dans le corps, sans le contenu des fiches. Les
+brouillons et versions en attente sont exclus. L’URL du Deploy Hook est
+confidentielle. Ne pas la partager ni la mettre dans une variable `PUBLIC_*`.
+
+### Vérifier le branchement
+
+1. À la prochaine publication, ouvrir le journal des tentatives dans
+   Sanity Manage → API → Webhooks → Courant - Sanity vers Cloudflare.
+2. Vérifier la réponse HTTP 2xx, puis la branche et le déclencheur
+   `courant-sanity-preview` ou `courant-sanity-production` dans l’historique
+   Cloudflare. Une réponse 2xx ne garantit pas la réussite du build.
+3. Vérifier le résultat sur le dernier déploiement de la branche.
+   Pour suspendre les builds automatiques, désactiver le webhook dans Sanity.
+
+[Deploy Hooks Workers](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)
+et [webhooks Sanity](https://www.sanity.io/docs/content-lake/webhooks).
