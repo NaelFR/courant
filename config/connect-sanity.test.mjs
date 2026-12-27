@@ -165,3 +165,28 @@ test("writing a webhook reports its own failure, distinct from listing", async (
   await assert.rejects(() => api.save({}), /création.*HTTP 403/);
   await assert.rejects(() => api.save({}, "hook-id"), /mise à jour.*HTTP 403/);
 });
+
+test("an authenticated account can get a 401 for a missing project or grant", async () => {
+  for (const [projects, message] of [
+    [{ unrelated: {} }, /projet absent/],
+    [{ aly50hmg: {} }, /droit read .*manque/],
+    [
+      {
+        aly50hmg: {
+          "sanity.project.webhooks": [{ grants: [{ name: "read" }] }],
+        },
+      },
+      /droit read confirmés/,
+    ],
+  ]) {
+    const client = localSanity(async (url) =>
+      new URL(url).pathname.endsWith("/users/me/grants")
+        ? Response.json({ projects })
+        : Response.json(
+            { statusCode: 401, error: "Unauthorized" },
+            { status: 401 },
+          ),
+    );
+    await assert.rejects(() => client.readSanity(), message);
+  }
+});

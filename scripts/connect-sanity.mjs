@@ -7,7 +7,8 @@ const branches = {
   production: "main",
 };
 const name = "Courant - Sanity vers Cloudflare";
-const endpoint = "/hooks/projects/aly50hmg";
+const projectId = "aly50hmg";
+const endpoint = "/hooks/projects/" + projectId;
 const prefix =
   "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
 const rule = {
@@ -39,6 +40,45 @@ async function openSanity() {
   }
 }
 
+// A 401 can also indicate a valid login without access to this project.
+// Only check grants on denial, never log account details or other projects.
+async function accessHint(session, method) {
+  let grants;
+  try {
+    grants = await session.request({
+      url: "/users/me/grants",
+      timeout: 8000,
+      maxRetries: 0,
+    });
+  } catch (error) {
+    if (error.statusCode === 401)
+      return process.env.SANITY_AUTH_TOKEN
+        ? "Session refusée. Vérifiez SANITY_AUTH_TOKEN, prioritaire sur la connexion locale."
+        : "Session également refusée par Sanity pour le compte. Vérifiez la connexion avec npx sanity projects list.";
+    return "Droits non vérifiés. Consultez le projet dans Sanity Manage.";
+  }
+  if (!grants?.projects)
+    return "Droits non vérifiés. Consultez le projet dans Sanity Manage.";
+  const project = grants.projects[projectId];
+  if (!project)
+    return "Session valide, projet absent des droits du compte. Utilisez le même compte et le même mode de connexion que dans le Studio.";
+  const permission = method === "GET" ? "read" : "create";
+  const allowed = project["sanity.project.webhooks"]?.some((resource) =>
+    resource.grants?.some((grant) => grant.name === permission),
+  );
+  if (!allowed)
+    return (
+      "Session valide. Le droit " +
+      permission +
+      " sur les webhooks du projet manque. Vérifiez le rôle dans Sanity Manage."
+    );
+  return (
+    "Session et droit " +
+    permission +
+    " confirmés. Vérifiez le webhook dans Sanity Manage → API → Webhooks."
+  );
+}
+
 export function sanityHooks(open = openSanity) {
   let session;
   async function request(method, body, id) {
@@ -53,21 +93,15 @@ export function sanityHooks(open = openSanity) {
         POST: "création",
         PATCH: "mise à jour",
       }[method];
-      const step = "Sanity aly50hmg — " + operation + " des webhooks";
+      const step = "Sanity " + projectId + " — " + operation + " des webhooks";
       if (
         status === 401 ||
+        status === 403 ||
         (status === 400 && /valid session/i.test(error.message))
       ) {
-        const advice = process.env.SANITY_AUTH_TOKEN
-          ? "La variable SANITY_AUTH_TOKEN est prioritaire sur la connexion locale. Vérifiez sa configuration."
-          : "Session refusée. Exécutez npx sanity login.";
+        const advice = await accessHint(session, method);
         throw new Error(step + " (HTTP " + status + "). " + advice);
       }
-      if (status === 403)
-        throw new Error(
-          step +
-            " (HTTP 403). Vérifiez les droits de gestion des webhooks du compte sur ce projet.",
-        );
       if (status === 404)
         throw new Error(
           step + " (HTTP 404). Projet ou webhook introuvable pour ce compte.",
