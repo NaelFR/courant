@@ -9,11 +9,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "prepare:sanity": "node scripts/prepare-sanity.mjs",
     "connect:sanity": "node scripts/connect-sanity.mjs",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/react": "^7.0.1",
+    "@fontsource-variable/parkinsans": "6.0.0",
+    "@fontsource-variable/source-sans-3": "6.0.1",
+    "@fontsource/cal-sans": "6.0.1",
     "@sanity/astro": "^3.5.1",
     "@sanity/client": "^8.9.0",
     "@sanity/image-url": "2.1.1",

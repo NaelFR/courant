@@ -13,12 +13,14 @@ const { testimonies } = Astro.props;
   testimonies.length > 0 && (
     <section id="avis" class="py-14 pl-4 pr-0 bg-rose">
       <div class="mx-auto max-w-7xl">
-        <h2 class="text-h4 lg:text-h2 text-center text-bordeaux mb-10">
+        <h2 id="avis-titre" class="text-h4 lg:text-h2 text-center text-bordeaux mb-10">
           Ils m'ont fait confiance.
         </h2>
         <div>
           <ul
-            class="flex items-stretch gap-4 snap-x snap-mandatory overflow-x-auto
+            tabindex="0"
+            aria-labelledby="avis-titre"
+            class="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-bordeaux flex items-stretch gap-4 snap-x snap-mandatory overflow-x-auto
          lg:flex-wrap lg:justify-center lg:overflow-visible"
           >
             {testimonies.map(({ rate, text, author, location, type }) => (

@@ -52,7 +52,9 @@ export const legalPage = defineType({
       rows: 20,
       description:
         "Renseigner les textes validés pour votre entreprise. Séparer les paragraphes par une ligne vide. La page et son lien apparaissent après publication et reconstruction du site.",
-      validation: (rule) => rule.required(),
+      validation: (rule) => rule.required().custom((value) =>
+        value?.includes("[À COMPLÉTER") ? "Complétez les informations manquantes avant publication." : true,
+      ),
     }),
   ],
   preview: { select: { title: "title", subtitle: "slug" } },

@@ -27,9 +27,31 @@ Les configurer uniquement comme bindings/variables d’exécution du Worker ne
 suffit pas. Les fichiers `.env` locaux ne sont pas envoyés au dépôt.
 Après un changement, relancer un build et un déploiement.
 
-Pour les builds de prévisualisation Cloudflare, configurer également
-`PUBLIC_NOINDEX=true` dans leurs paramètres de build : la détection automatique
-Vercel/Netlify ne couvre pas Cloudflare.
+Garder `PUBLIC_NOINDEX=true` dans les paramètres de prévisualisation. Quand
+Workers Builds fournit `WORKERS_CI_BRANCH`, toute branche différente de
+`main` est également exclue de l’indexation par le code.
+
+## HTTPS et vérifications du lancement
+
+Dans la zone Cloudflare de `courant-elec.fr`, ouvrir **SSL/TLS → Edge
+Certificates → Always Use HTTPS**. Cette option couvre tous les sous-domaines.
+Si certains nécessitent encore HTTP, utiliser une règle de redirection limitée
+au site. Vérifier que les chemins et les paramètres sont conservés.
+
+```sh
+curl -I http://courant-elec.fr/mentions-legales/
+curl -I https://courant-elec.fr/page-inexistante
+```
+
+Le premier appel doit rediriger vers la même page en HTTPS. Le deuxième
+doit renvoyer le statut 404 avec la page personnalisée pour une requête GET.
+Le lien de secours du formulaire en HTTP ne remplace pas la redirection.
+
+Avant d’activer l’indexation, vérifier les [brouillons Sanity](SANITY.md#préparation-des-brouillons),
+la publication sur `main` et une demande de devis sur le domaine public.
+Vérifier la ligne dans Sheets, sa colonne Notification et la réception du mail.
+Après le build indexable, contrôler les trois URL du sitemap, puis soumettre
+`https://courant-elec.fr/sitemap.xml` dans Google Search Console.
 
 ## Secrets
 
@@ -84,7 +106,7 @@ les webhooks du projet Sanity `aly50hmg` et les builds du Worker `courant`
 (permission Workers CI Write). Avec plusieurs comptes Cloudflare, sélectionner
 celui de Courant avec `CLOUDFLARE_ACCOUNT_ID`.
 
-Avant fusion, sur la branche `seo/domaine-canonique-et-services` :
+Configuration historique de la première prévisualisation sur `seo/domaine-canonique-et-services` (à ignorer après la fusion) :
 
 ```sh
 npm run connect:sanity -- preview

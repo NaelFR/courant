@@ -7,6 +7,23 @@ export function initQuoteForms() {
     const origin = form.querySelector<HTMLInputElement>('[name="origin"]');
     const requestId = form.querySelector<HTMLInputElement>('[name="requestId"]');
     if (!button || !status || !origin || !requestId) return;
+    // Never collect a quote over HTTP. The edge redirect normally runs first.
+    if (window.isSecureContext === false) {
+      const link = document.createElement("a");
+      link.href = "https://courant-elec.fr/#contact";
+      link.textContent = "Accéder au formulaire sécurisé";
+      link.className = "underline";
+      status.replaceChildren(link);
+      form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-control]")
+        .forEach((field) => { field.disabled = true; });
+      form.addEventListener("submit", (event) => event.preventDefault());
+      return;
+    }
+    if (typeof crypto.randomUUID !== "function") {
+      status.textContent = "Ce navigateur ne prend pas en charge le formulaire. Contactez-moi par téléphone ou par email.";
+      form.addEventListener("submit", (event) => event.preventDefault());
+      return;
+    }
     form.dataset.initialized = "true";
     const label = button.textContent || "Envoyer ma demande";
     const frame = document.createElement("iframe");

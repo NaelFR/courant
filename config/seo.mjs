@@ -7,7 +7,9 @@ export function readSeoConfig() {
   return {
     // All deployments describe the same public site, including Workers previews.
     site: "https://courant-elec.fr",
-    noindex: env.PUBLIC_NOINDEX !== "false" || process.env.VERCEL_ENV === "preview" ||
+    noindex: env.PUBLIC_NOINDEX !== "false" ||
+      (process.env.WORKERS_CI_BRANCH !== undefined && process.env.WORKERS_CI_BRANCH !== "main") ||
+      process.env.VERCEL_ENV === "preview" ||
       ["deploy-preview", "branch-deploy"].includes(process.env.CONTEXT || ""),
   };
 }
@@ -18,7 +20,7 @@ const escapeXml = (value) => value.replace(/[<>&"']/g, (character) => ({
 
 export function sitemapXml(site, pages) {
   const urls = [...new Set(pages.map(({ pathname }) => pathname.replace(/^\/+|\/+$/g, "")))]
-    .filter((path) => !/^(admin|404)(\/|$)/.test(path))
+    .filter((path) => !/^(admin|404(?:\.html)?)(\/|$)/.test(path))
     .map((path) => new URL(path ? `/${path}/` : "/", site).href);
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -37,7 +39,7 @@ export function seoAssets({ site, noindex }) {
             const url = new URL(entry.name + (entry.isDirectory() ? "/" : ""), directory);
             const isAdmin = admin || (directory.href === dir.href && entry.name === "admin");
             if (entry.isDirectory()) await markHtml(url, isAdmin);
-            else if (entry.name.endsWith(".html") && (noindex || isAdmin)) {
+            else if (entry.name.endsWith(".html") && (noindex || isAdmin || entry.name === "404.html")) {
               const html = await readFile(url, "utf8");
               await writeFile(url, html.replace(/<head([^>]*)>/i,
                 '<head$1><meta name="robots" content="noindex, follow">'));

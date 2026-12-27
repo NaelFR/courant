@@ -109,3 +109,32 @@ utilisent Source Sans 3, les titres Parkinsans et les boutons Cal Sans.
 
 Le formulaire ne dispose toujours pas de service d’envoi ; sa connexion reste à
 configurer séparément.
+
+## Préparation des brouillons
+
+Depuis la racine du dépôt à jour, avec les dépendances installées et le
+compte Sanity de Courant connecté, exécuter au choix la simulation ou la
+création des brouillons.
+
+```bash
+npm run prepare:sanity
+npm run prepare:sanity -- --drafts
+```
+
+La commande sans argument liste les fiches éligibles sans écriture.
+L’option `--drafts` crée uniquement les brouillons manquants dans le dataset
+`production`. Elle ne publie rien. Elle ignore les fiches dont la révision
+a changé depuis la revue du 27 décembre 2026 ainsi que les brouillons existants.
+Si un brouillon apparaît durant la transaction, la création échoue sans
+écraser son contenu. Contrôler les fiches ignorées manuellement.
+
+Dans le Studio, relire les deux descriptions de photos et les deux pages
+légales. Vérifier les coordonnées, le contrat d’hébergement, les traitements
+Google et les durées de conservation appliquées par l’entreprise. Remplacer
+le texte entre crochets de la section 8 des mentions légales par les coordonnées
+du médiateur désigné par Courant. Le Studio bloque la publication si le
+marqueur est encore présent. Vérifier la date de chaque page puis publier.
+
+Les projets de texte utilisent les [coordonnées publiques de Cloudflare](https://www.sec.gov/Archives/edgar/data/1477333/000147733326000038/cloud-20260331.htm)
+et les [consignes du ministère de l’Économie sur la médiation](https://www.economie.gouv.fr/mediation-conso/vous-etes-un-professionnel/vos-principales-obligations-0).
+Ils restent à valider selon la situation de Courant.
