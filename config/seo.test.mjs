@@ -4,7 +4,24 @@ import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { seoAssets, sitemapXml } from "./seo.mjs";
+import { readSeoConfig, seoAssets, sitemapXml } from "./seo.mjs";
+
+test("Workers build variables cannot change the canonical domain or opt in by default", (t) => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, PUBLIC_SITE_URL: "https://courant.example.workers.dev" };
+  delete process.env.VERCEL_ENV;
+  delete process.env.CONTEXT;
+  for (const value of ["true", "", "invalid", "false"]) {
+    process.env.PUBLIC_NOINDEX = value;
+    assert.deepEqual(readSeoConfig(), {
+      site: "https://courant-elec.fr",
+      noindex: value !== "false",
+    });
+  }
+  process.env.VERCEL_ENV = "preview";
+  assert.equal(readSeoConfig().noindex, true);
+});
 
 test("sitemap includes actual public pages, excludes Studio and 404, deduplicates", () => {
   const xml = sitemapXml("https://example.com", [

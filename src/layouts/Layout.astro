@@ -3,7 +3,8 @@ import "../styles/global.css";
 import Header from "../components/sections/Header.astro";
 import Footer from "../components/sections/Footer.astro";
 import type { NavigationLink } from "../data/navigation";
-import type { LegalPage, SiteSettings } from "../data/site-types";
+import { businessDetails } from "../lib/business-details";
+import type { LegalPage, Service, SiteSettings } from "../data/site-types";
 import { instagramUrl } from "../data/navigation";
 import { interventionCities } from "../data/locations";
 import { getImage } from "astro:assets";
@@ -13,11 +14,12 @@ interface Props {
   title: string;
   description: string;
   settings: SiteSettings;
+  services?: Service[];
   navigation: NavigationLink[];
   legalPages: LegalPage[];
 }
 
-const { title, description, settings, navigation, legalPages } = Astro.props;
+const { title, description, settings, services, navigation, legalPages } = Astro.props;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname.replace(/\/?$/, "/"), site).href;
 const socialImage = new URL("/social-card.png", site).href;
@@ -30,7 +32,7 @@ const business = {
   url: site.href,
   logo: new URL(logo.src, site).href,
   image: socialImage,
-  telephone: settings.phone.replace(/[\s().-]/g, ""),
+  ...businessDetails(settings, services, description),
   email: settings.email,
   address: {
     "@type": "PostalAddress",

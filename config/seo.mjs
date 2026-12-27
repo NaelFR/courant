@@ -4,16 +4,10 @@ import { loadEnv } from "vite";
 
 export function readSeoConfig() {
   const env = loadEnv(process.env.NODE_ENV || "production", process.cwd(), "PUBLIC_");
-  if (!env.PUBLIC_SITE_URL) {
-    throw new Error("Définir PUBLIC_SITE_URL dans .env ou dans les variables de build de l’hébergeur.");
-  }
-  const site = new URL(env.PUBLIC_SITE_URL);
-  if (site.protocol !== "https:" || site.pathname !== "/" || site.search || site.hash || site.username || site.password) {
-    throw new Error("PUBLIC_SITE_URL doit être une origine HTTPS, sans chemin, paramètres ou identifiants.");
-  }
   return {
-    site: site.origin,
-    noindex: env.PUBLIC_NOINDEX === "true" || process.env.VERCEL_ENV === "preview" ||
+    // All deployments describe the same public site, including Workers previews.
+    site: "https://courant-elec.fr",
+    noindex: env.PUBLIC_NOINDEX !== "false" || process.env.VERCEL_ENV === "preview" ||
       ["deploy-preview", "branch-deploy"].includes(process.env.CONTEXT || ""),
   };
 }

@@ -18,7 +18,6 @@ Dans la section **Variables and secrets du build**, ajouter les variables texte 
 
 | Variable | Valeur |
 | --- | --- |
-| `PUBLIC_SITE_URL` | `https://courant.abou-chahine-nael.workers.dev` |
 | `PUBLIC_QUOTE_FORM_URL` | URL `/exec` du déploiement Apps Script, déjà utilisée dans `.env` |
 | `PUBLIC_NOINDEX` | `true` si le site est en préproduction ; `false` pour autoriser l’indexation |
 | `NODE_VERSION` | `24` |
@@ -47,29 +46,30 @@ du CI, avec les permissions minimales nécessaires au déploiement.
 ## Autoriser les services externes
 
 1. **Sanity → Manage → API → CORS origins** : ajouter
-   `https://courant.abou-chahine-nael.workers.dev` avec **Allow credentials**
+   `https://courant-elec.fr` avec **Allow credentials**
    pour permettre la connexion au Studio `/admin/`.
 2. **Apps Script → Paramètres du projet → Propriétés du script** : ajouter
-   `https://courant.abou-chahine-nael.workers.dev` à `ALLOWED_ORIGINS`, en
+   `https://courant-elec.fr` à `ALLOWED_ORIGINS`, en
    conservant les autres origines nécessaires et en les séparant par des virgules.
 3. Tester une demande de devis depuis l’adresse publique, idéalement en navigation privée.
 
-## Domaine définitif
+## Domaine canonique et indexation
 
-1. Ajouter le domaine dans **Settings → Domains & Routes → Custom Domain**
-   et suivre les instructions DNS de Cloudflare. Préserver les réglages email.
-2. Changer `PUBLIC_SITE_URL` dans les variables de build et dans `.env` local.
-   Le site exige cette variable : aucun ancien domaine n’est utilisé en repli.
-3. Ajouter le domaine dans les origines Sanity et Apps Script.
-4. Ajuster les éventuelles URL écrites dans les textes légaux Sanity.
-5. Passer `PUBLIC_NOINDEX=false` quand le site est prêt, reconstruire et redéployer.
-6. Vérifier canonical, aperçu social, `robots.txt`, `sitemap.xml` et le formulaire.
-7. Gérer l’ancienne adresse Workers et les variantes du domaine pour éviter
-   plusieurs versions publiques concurrentes ; prévoir les redirections lorsque
-   possible et déclarer le domaine définitif dans Search Console.
+Toutes les versions utilisent `https://courant-elec.fr` comme origine canonique
+dans `config/seo.mjs`. Astro utilise cette valeur pour les URL canoniques, les
+aperçus de partage, le JSON-LD et le sitemap. L’ancienne variable de build
+`PUBLIC_SITE_URL` est ignorée et peut être supprimée.
 
-La variable met à jour les URL canoniques, les métadonnées Open Graph, le JSON-LD
-et le sitemap. Elle ne modifie ni les DNS ni les textes saisis dans Sanity.
+Pendant la préparation, garder `PUBLIC_NOINDEX=true`. Le sitemap vide et la
+balise `noindex` sur les pages publiques sont alors attendus. Une variable absente
+ou mal orthographiée maintient aussi le site hors index.
+
+Au lancement, définir explicitement `PUBLIC_NOINDEX=false` sur la production
+uniquement, reconstruire et redéployer. Vérifier les balises canoniques,
+`robots.txt` et `sitemap.xml`. Le Studio reste en `noindex`.
+
+Le domaine canonique ne configure ni le DNS, ni les redirections, ni les textes
+libres des pages légales dans Sanity.
 
 Documentation : [Astro statique sur Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/),
 [configuration Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
