@@ -6,7 +6,22 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { readSeoConfig, seoAssets, sitemapXml } from "./seo.mjs";
 
-test("Workers build variables cannot change the canonical domain or opt in by default", (t) => {
+test("a fresh build without any public environment settings stays noindex", async (t) => {
+  const cwd = process.cwd();
+  const previous = process.env;
+  const folder = await mkdtemp(join(tmpdir(), "courant-no-env-"));
+  t.after(async () => {
+    process.env = previous;
+    process.chdir(cwd);
+    await rm(folder, { recursive: true, force: true });
+  });
+  // Isolate both Vite env files and the shell environment.
+  process.chdir(folder);
+  process.env = {};
+  assert.deepEqual(readSeoConfig(), { site: "https://courant-elec.fr", noindex: true });
+});
+
+test("Workers URL never replaces the canonical origin, even when indexing is enabled", (t) => {
   const previous = process.env;
   t.after(() => { process.env = previous; });
   process.env = { ...previous, PUBLIC_SITE_URL: "https://courant.example.workers.dev" };
@@ -19,6 +34,8 @@ test("Workers build variables cannot change the canonical domain or opt in by de
       noindex: value !== "false",
     });
   }
+  const xml = sitemapXml(readSeoConfig().site, [{ pathname: "/mentions-legales/" }]);
+  assert.ok(xml.includes("<loc>https://courant-elec.fr/mentions-legales/</loc>"));
   process.env.VERCEL_ENV = "preview";
   assert.equal(readSeoConfig().noindex, true);
 });
