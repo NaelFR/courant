@@ -73,3 +73,54 @@ libres des pages légales dans Sanity.
 
 Documentation : [Astro statique sur Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/),
 [configuration Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
+## Publications Sanity
+
+Depuis le dépôt à jour, avec Node 24 et les dépendances installées
+(`npm ci`), utiliser un terminal interactif sur macOS ou Linux.
+La commande utilise le client Sanity du projet et télécharge la CLI
+Cloudflare `cf@1.4.0` avec `npx`. Se connecter aux comptes qui gèrent
+les webhooks du projet Sanity `aly50hmg` et les builds du Worker `courant`
+(permission Workers CI Write). Avec plusieurs comptes Cloudflare, sélectionner
+celui de Courant avec `CLOUDFLARE_ACCOUNT_ID`.
+
+Avant fusion, sur la branche `seo/domaine-canonique-et-services` :
+
+```sh
+npm run connect:sanity -- preview
+```
+
+La commande vérifie ou crée un Deploy Hook sur cette branche et un webhook
+Sanity pour le dataset `production`. Elle relit la configuration pour vérifier
+son enregistrement. Elle ne modifie aucun document et ne déclenche pas de build
+de test. Elle peut être relancée après une interruption. Une configuration
+incompatible est laissée intacte.
+
+Après fusion, pour activer les mises à jour du site public depuis `main` :
+
+```sh
+npm run connect:sanity -- production
+```
+
+Cette commande crée ou réutilise le Deploy Hook de `main` et redirige le
+webhook Sanity existant. Ne pas supprimer le hook de prévisualisation avant
+cette bascule. Après vérification, il peut être retiré dans Cloudflare.
+
+Sanity envoie un POST à la création, mise à jour ou suppression d’une fiche
+publiée (entreprise, service, avis, réalisation ou page légale). La projection
+envoie un marqueur fixe dans le corps, sans le contenu des fiches. Les
+brouillons et versions en attente sont exclus. L’URL du Deploy Hook est
+confidentielle. Ne pas la partager ni la mettre dans une variable `PUBLIC_*`.
+
+### Vérifier le branchement
+
+1. À la prochaine publication, ouvrir le journal des tentatives dans
+   Sanity Manage → API → Webhooks → Courant - Sanity vers Cloudflare.
+2. Vérifier la réponse HTTP 2xx, puis la branche et le déclencheur
+   `courant-sanity-preview` ou `courant-sanity-production` dans l’historique
+   Cloudflare. Une réponse 2xx ne garantit pas la réussite du build.
+3. Vérifier le résultat sur le dernier déploiement de la branche.
+   Pour suspendre les builds automatiques, désactiver le webhook dans Sanity.
+
+[Deploy Hooks Workers](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)
+et [webhooks Sanity](https://www.sanity.io/docs/content-lake/webhooks).

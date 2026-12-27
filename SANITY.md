@@ -66,9 +66,11 @@ Le site Astro est statique : les données publiées sont lues à la compilation
 redéployer le site pour actualiser la version publique. En développement,
 recharger la page suffit. Les brouillons ne sont jamais affichés.
 
-Pour automatiser les mises à jour en production, connecter un webhook Sanity au
-build hook de l’hébergeur. Cela dépend de l’hébergeur choisi et n’est pas encore
-configuré dans ce dépôt.
+La [commande de connexion à Cloudflare](CLOUDFLARE.md#publications-sanity)
+configure une seule fois les déploiements à chaque publication. Avant la
+fusion de la PR, utiliser la cible `preview`. La fusion ne change pas la
+branche du webhook. Une fois la cible `production` configurée, publier dans
+le Studio suffit pour déclencher la reconstruction du site public.
 
 ## Année automatique
 

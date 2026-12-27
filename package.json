@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "connect:sanity": "node scripts/connect-sanity.mjs",
     "astro": "astro"
   },
   "dependencies": {
