@@ -7,7 +7,7 @@ import { stripTypeScriptTypes } from "node:module";
 const serverCode = readFileSync(new URL("./Code.gs", import.meta.url), "utf8");
 const request = (overrides = {}) => ({
   parameter: {
-    origin: "https://courantabc.fr", requestId: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+    origin: "https://courant-elec.fr", requestId: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
     name: "Jean Dupont", city: "Lille", email: "jean@example.com", phone: "",
     message: "Je souhaite refaire mon installation électrique.", ...overrides,
   }, postData: { length: 500 },
@@ -18,7 +18,7 @@ function server({ quota = 100, mailError = false, saveError = false } = {}) {
   const emails = [];
   const properties = new Map(Object.entries({
     SPREADSHEET_ID: "private-sheet", RECIPIENT_EMAIL: "entreprise@example.com",
-    ALLOWED_ORIGINS: "https://courantabc.fr,http://localhost:4321",
+    ALLOWED_ORIGINS: "https://courant-elec.fr,http://localhost:4321",
   }));
   let released = 0;
   const sheet = {
@@ -120,7 +120,7 @@ test("user content is never executed as spreadsheet formulas or injected into HT
   const html = app.send(request({ name: '=IMPORTXML("example.com")', message: "<script>bad()</script>" }));
   assert.ok(app.rows[1][2].startsWith("'="));
   assert.ok(!html.includes("bad()"));
-  const malicious = app.context.response_("https://courantabc.fr", "</script><script>bad()</script>", false).html;
+  const malicious = app.context.response_("https://courant-elec.fr", "</script><script>bad()</script>", false).html;
   assert.ok(!malicious.includes("</script><script>bad()"));
 });
 
@@ -128,10 +128,10 @@ const clientCode = stripTypeScriptTypes(
   readFileSync(new URL("../src/scripts/quote-form.ts", import.meta.url), "utf8"),
 ).replace("export function", "function") + "\nexports.initQuoteForms = initQuoteForms;";
 
-function client(configured = true) {
+function client(configured = true, secure = true, uuid = true) {
   const handlers = {};
   const button = { disabled: true, textContent: "Envoyer ma demande" };
-  const status = { textContent: "" };
+  const status = { textContent: "", replaceChildren(link) { this.link = link; } };
   const origin = { value: "" };
   const requestId = { value: "" };
   const control = { readOnly: false };
@@ -150,9 +150,10 @@ function client(configured = true) {
   const context = vm.createContext({
     exports: {}, crypto: { randomUUID: (() => { let id = 0; return () => `uuid-${++id}`; })() },
     document: { querySelectorAll: () => [form], createElement: () => ({}), body: { append() {} } },
-    window: { location: { origin: "https://courantabc.fr" }, addEventListener: (_, callback) => { message = callback; } },
+    window: { isSecureContext: secure, location: { origin: "https://courant-elec.fr" }, addEventListener: (_, callback) => { message = callback; } },
     setTimeout: (callback) => { timeout = callback; return 1; }, clearTimeout() {},
   });
+  if (!uuid) delete context.crypto.randomUUID;
   vm.runInContext(clientCode, context);
   context.exports.initQuoteForms();
   return { button, status, form, requestId, control, resets: () => resets,
@@ -204,4 +205,19 @@ test("server error preserves fields and never displays success", () => {
   assert.equal(app.resets(), 0);
   assert.equal(app.button.disabled, false);
   assert.match(app.status.textContent, /n’a pas pu être enregistrée/);
+});
+
+test("HTTP keeps inputs disabled and offers a safe HTTPS path", () => {
+  const app = client(true, false, false);
+  assert.equal(app.button.disabled, true);
+  assert.equal(app.control.disabled, true);
+  assert.equal(app.submit(), true);
+  assert.equal(app.status.link.href, "https://courant-elec.fr/#contact");
+});
+
+test("older browsers without UUID support offer direct contact", () => {
+  const app = client(true, true, false);
+  assert.equal(app.button.disabled, true);
+  assert.match(app.status.textContent, /téléphone/);
+  assert.equal(app.submit(), true);
 });

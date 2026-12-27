@@ -1,0 +1,30 @@
+---
+import "../styles/global.css";
+import Button from "../components/Button.astro";
+import Logo from "../assets/logo-orange.png";
+import { Image } from "astro:assets";
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Page introuvable — Courant</title>
+  </head>
+  <body class="bg-bordeaux text-vanille">
+    <main class="min-h-svh flex flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+      <a href="/" aria-label="Courant, accueil">
+        <Image src={Logo} alt="Courant" width={175} loading="eager" />
+      </a>
+      <p class="text-rose mt-6">Erreur 404</p>
+      <h1 class="text-h3 md:text-h2">Page introuvable<span class="text-orange">.</span></h1>
+      <p class="text-rose text-body-lg">Cette page a été déplacée ou n’existe plus.</p>
+      <div class="flex flex-col sm:flex-row gap-4 items-center">
+        <Button href="/" variant="orange" className="text-black">Retour à l’accueil</Button>
+        <Button href="/#contact" variant="outlined">Contacter Cédric</Button>
+      </div>
+    </main>
+  </body>
+</html>

@@ -36,16 +36,64 @@ import { interventionCities as cities } from "../../data/locations";
     </div>
   </div>
 
-  <div
-    class="relative h-97.5
-           lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-125"
-  >
+  <div class="map-panel relative grid min-h-97.5 place-items-center bg-vanille px-5 py-10 lg:col-start-1 lg:row-start-1 lg:min-h-125">
+    <div id="map-intro" class="max-w-sm text-center text-bordeaux">
+      <svg class="mx-auto mb-4 size-14" aria-hidden="true" viewBox="0 0 48 48" fill="none">
+        <path d="M24 45C18 38 7 28 7 19a17 17 0 1 1 34 0c0 9-11 19-17 26Z" fill="#f35502" stroke="currentColor" stroke-width="2"/>
+        <path d="m26 8-11 14h8l-1 9 11-14h-8Z" fill="currentColor"/>
+      </svg>
+      <p class="font-parkinsans text-h5 font-bold">Zone d’intervention</p>
+      <p class="mt-3 mb-5 text-body-md">
+        Si vous affichez la carte, Google recevra votre adresse IP et pourra utiliser des cookies.
+        <a href="/politique-de-confidentialite/" class="underline whitespace-nowrap">En savoir plus</a>
+      </p>
+    </div>
     <iframe
-      src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d69598.8538016803!2d2.982814347612642!3d50.58524308642097!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sfr!2sfr!4v1793443552148!5m2!1sfr!2sfr"
-      title="Zone d’intervention : métropole lilloise et Weppes"
+      id="zone-map"
+      hidden
+      data-src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d69598.8538016803!2d2.982814347612642!3d50.58524308642097!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sfr!2sfr!4v1793443552148!5m2!1sfr!2sfr"
+      title="Zone d’intervention, métropole lilloise et Weppes"
       class="absolute inset-0 h-full w-full border-0"
       allowfullscreen
-      loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade"></iframe>
+      referrerpolicy="no-referrer"></iframe>
+    <button
+      type="button" hidden id="toggle-map" aria-controls="zone-map" aria-expanded="false"
+      class="rounded-full bg-bordeaux px-5 py-3 font-cal-sans text-vanille cursor-pointer"
+    >Afficher Google Maps</button>
+    <noscript><a class="underline" href="https://www.google.com/maps/search/?api=1&amp;query=Sainghin-en-Weppes">Ouvrir Google Maps</a></noscript>
   </div>
 </section>
+
+<style>
+  .map-panel {
+    align-content: center;
+    background-image: radial-gradient(#7c132825 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  #toggle-map[aria-expanded="true"] {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 1rem;
+    box-shadow: 0 0 0 2px var(--color-vanille);
+  }
+  #toggle-map:focus-visible { outline-color: var(--color-orange); }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("#toggle-map");
+  const map = document.querySelector<HTMLIFrameElement>("#zone-map");
+  const intro = document.querySelector("#map-intro");
+  if (toggle && map && intro instanceof HTMLElement && map.dataset.src) {
+    const src = map.dataset.src;
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      const show = map.hidden;
+      if (show) map.src = src;
+      else map.removeAttribute("src");
+      intro.hidden = show;
+      map.hidden = !show;
+      toggle.setAttribute("aria-expanded", String(show));
+      toggle.textContent = show ? "Masquer la carte" : "Afficher Google Maps";
+    });
+  }
+</script>

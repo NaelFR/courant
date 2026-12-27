@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Cal+Sans&family=Parkinsans:wght@300..800&family=Source+Sans+3:wght@400;600;700&display=swap");
+@import "@fontsource/cal-sans/600.css";
+@import "@fontsource-variable/parkinsans";
+@import "@fontsource-variable/source-sans-3";
 @import "tailwindcss";
 
 @theme {
@@ -14,12 +16,12 @@
   --color-gris: #80606a;
   --color-blanc: #ffffff;
 
-  --font-sans: "Source Sans 3", sans-serif;
-  --font-body: "Source Sans 3", sans-serif;
-  --font-heading: "Parkinsans", sans-serif;
+  --font-sans: "Source Sans 3 Variable", sans-serif;
+  --font-body: "Source Sans 3 Variable", sans-serif;
+  --font-heading: "Parkinsans Variable", sans-serif;
   --font-cal-sans: "Cal Sans", sans-serif;
-  --font-parkinsans: "Parkinsans", sans-serif;
-  --font-source-sans: "Source Sans 3", sans-serif;
+  --font-parkinsans: "Parkinsans Variable", sans-serif;
+  --font-source-sans: "Source Sans 3 Variable", sans-serif;
 
   /* Heading sizes assume the browser default root size of 16px.
      -3% letter spacing in Figma becomes -0.03em in CSS. */
